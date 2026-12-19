@@ -1,16 +1,28 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "mealreceipt",
+  "title": "Meal Receipt",
+  "description": "Plan a meal, use up pantry staples and compare whole-pack checkout costs with the cost per serving across Canada.",
+  "category": "money",
+  "tags": [
+    "Canada",
+    "meal planning",
+    "recipe cost",
+    "grocery budget",
+    "servings",
+    "portions",
+    "Statistics Canada",
+    "pantry",
+    "leftovers",
+    "food prices",
+    "pack sizes"
+  ],
+  "icon": "shopping-basket",
+  "url": "/mealreceipt/",
+  "source": "https://github.com/jsdyer/mealreceipt",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "mixed",
+    "detail": "Meal Receipt loads Statistics Canada monthly prices from Canadian Price Atlas, with a dated backup. Portions, pantry amounts and custom prices stay in your tab."
   }
 }

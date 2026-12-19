@@ -1,40 +1,126 @@
 <!doctype html>
-<html lang="en-CA" data-theme="forest">
+<html lang="en-CA" data-theme="cobalt">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
+  <title>Canadian meal cost and grocery calculator · CoolCode</title>
+  <link rel="icon" href="./bowl.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
+  <a class="skip" href="#main">Skip to the calculator</a>
+  <header class="top"><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions</a></header>
   <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
+    <div class="heading">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>{{TITLE}}</h1>
+        <p class="intro">{{DESCRIPTION}}</p>
+        {{COMMITMENTS}}
       </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
+    </div>
+    <p id="loading" role="status">Loading Canadian grocery prices…</p>
+    <noscript>Enable JavaScript to customize a meal. In October 2026, five egg and rice bowls needed $18.50 in groceries at Canadian average prices. Making six required another $4.18 bag of vegetables.</noscript>
+    <div id="app" hidden>
+      <div class="workspace">
+        <section class="panel setup" aria-label="Plan your meal">
+          <div class="pair">
+            <label>Meal <select id="meal"></select></label>
+            <div class="portions">
+              <label for="portions">Portions</label>
+              <div class="stepper">
+                <button id="minus" aria-label="Remove one portion">−</button>
+                <input type="text" id="portions" inputmode="numeric" autocomplete="off" maxlength="5">
+                <button id="plus" aria-label="Add one portion">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="pair">
+            <label>Area <select id="area"></select></label>
+            <label>Price month <select id="month"></select></label>
+          </div>
+          <small id="edition"></small>
+          <small id="badQuery" hidden>Some requested settings were unavailable. Check the selections above.</small>
+        </section>
+
+        <div class="results">
+          <section class="slip" aria-labelledby="receiptHeading">
+            <h2 id="receiptHeading">Grocery receipt</h2>
+            <div id="place"></div>
+            <div class="total">
+              <span>At checkout</span><strong id="checkout" role="status">—</strong>
+            </div>
+            <div class="costs">
+              <div><strong id="used">—</strong><span>Food used</span></div>
+              <div><strong id="per">—</strong><span>Per serving</span></div>
+            </div>
+            <p id="warning" role="alert" hidden></p>
+            <div id="lines"></div>
+            <p id="next"></p>
+            <div class="actions">
+              <button id="save">Save receipt</button>
+              <button id="print">Print</button>
+              <a href="#sources">Check prices ↓</a>
+            </div>
+          </section>
+          <section class="panel budget" aria-labelledby="stretch">
+            <h2 id="stretch">How far will it go?</h2>
+            <div class="budgetLine">
+              <label>Budget ($)<input id="budget" inputmode="decimal" autocomplete="off"></label>
+              <button id="fit">Use this many</button>
+            </div>
+            <p id="affordable" role="status"></p>
+            <div id="chart" role="group" aria-label="Choose portions by checkout cost"></div>
+            <small>Checkout in CAD by number of portions. Pick a bar to recalculate.</small>
+          </section>
+        </div>
+
+        <section class="panel recipe" aria-labelledby="ingredients">
+          <div class="sectionHead">
+            <h2 id="ingredients">Ingredients</h2>
+            <button id="reset">Reset meal</button>
+          </div>
+          <p class="hint">Set the amount for <b>one portion</b> and how much you already have in total. Enter a local price to replace an average.</p>
+          <div id="rows"></div>
+          <div class="adder">
+            <label>Add an ingredient<select id="product"></select></label>
+            <button id="add">+ Add</button>
+          </div>
+          <p class="hint">Switching meals or resetting restores the example quantities and clears edits. Your changes stay in this tab.</p>
+          <a class="jump" href="#receiptHeading">See my receipt ↑</a>
+        </section>
+        <section class="panel comparison" aria-labelledby="compareTitle">
+          <h2 id="compareTitle">Compare the same shop</h2>
+          <div class="pair">
+            <label>Other area <select id="otherArea"></select></label>
+            <label>Other month <select id="otherMonth"></select></label>
+          </div>
+          <p id="change" role="status"></p>
+          <div id="compareRows"></div>
+          <small>Same portions and pantry. The second receipt uses published averages, even if you enter a local price above. Custom items keep your own price on both sides.</small>
+        </section>
+      </div>
+      <section class="panel" id="sources" aria-labelledby="evidence">
+        <h2 id="evidence">Where each price came from</h2>
+        <p id="scope"></p>
+        <div id="references"></div>
+        <p class="hint">Follow an area link to inspect that month in Canadian Price Atlas. Find the same vector and reference month in the <a href="https://www150.statcan.gc.ca/n1/tbl/csv/18100245-eng.zip">Statistics Canada CSV (ZIP)</a>. Local prices appear only in your receipt.</p>
+      </section>
+    </div>
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">What the totals mean</h2>
+      <p>Checkout uses pantry stock first, then buys enough whole packs to cover the shortfall. Loose goods sold by weight use exactly the grams needed. Food used values the full recipe at the selected prices, including ingredients from your pantry. Dividing that value by portions gives the cost per serving.</p>
+      <p>These estimates cover the listed ingredients only. Store sizes, promotions, trim and waste may differ. No extra taxes, delivery fees or cooking costs are added. Each loose purchase rounds to cents. Food used and cost per serving each round once, after adding exact amounts.</p>
+      <p>Adapted from Statistics Canada, <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501">Monthly average retail prices for selected products, Table 18-10-0245-01</a>, <span id="range">January 2017 to October 2026</span>. This does not constitute an endorsement by Statistics Canada of this product. <a href="https://www.statcan.gc.ca/en/terms-conditions/open-licence">Open licence</a>.</p>
+      <p>Canadian Price Atlas supplies the public price history on page load. Whitehorse and Yellowknife cover those cities only. A missing price leaves the corresponding total blank. Comparisons show differences between monthly averages and cannot measure inflation on their own.</p>
+      <p>The egg and rice example uses the portions from <a href="https://lumomeals.com/resources/meal-cost-calculator/">Lumo Meals’ meal-cost calculator</a>. Meal Receipt calculates the costs independently using the public prices above.</p>
+      <p>Explore <a href="/priceatlas/">Canadian Price Atlas</a>, compare pack deals in <a href="/basketmath/">Basket Math</a> or try <a href="/recipemath/">Recipe Math</a>.</p>
     </section>
     <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
   </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+  <footer class="end">By Jeffrey Dyer · <a href="{{SOURCE_URL}}">Source &amp; instructions</a> · <a href="https://coolcode.ca/">CoolCode.ca</a> · {{ISSUE_LINK}}</footer>
 </body>
 </html>

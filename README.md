@@ -1,229 +1,60 @@
-# CoolCode browser tool template
+# Meal Receipt
 
-A starting point for independent tools at `coolcode.ca/<repo>/`: a working local-text
-example, responsive UI, Python standard-library build, Node tests, PR checks and Pages
-publication. No npm install is needed.
+By Jeffrey Dyer
 
-## Using the example
+[Plan a meal](https://coolcode.ca/mealreceipt/) and see when one more portion changes what you have to buy.
 
 <!-- coolcode:guide -->
-The page opens with four city names and three cleaned lines. Edit the repeated Halifax entry to see the result change, or replace the example with your own list.
+Try five egg and rice bowls with Canadian prices for October 2026. The ingredients you use cost $9.95, but buying whole packs costs $18.50. One more portion needs a second bag of vegetables, bringing checkout to $22.68. Enter 150 g of vegetables in the pantry to bring it back to $18.50. Compare how many portions $50 buys in two different months.
 <!-- /coolcode:guide -->
 
-For a real tool, replace this paragraph with one or two plain-text sentences
-about an example, a limit or how to interpret the results. Keep the source,
-coverage, refresh behaviour and a worked example in this README as appropriate.
-When updating a tool, revise any details its behaviour has changed and keep the
-homepage's shorter data-source sentence in `tool.json` accurate.
-The hub imports the marked note into the catalogue README.
+[Open the five-bowl example](https://coolcode.ca/mealreceipt/?meal=rice&area=CA&month=2026-10&portions=5). The serving quantities come from [Lumo Meals’ meal-cost calculator](https://lumomeals.com/resources/meal-cost-calculator/). Meal Receipt performs the calculations independently. Each bowl uses 75 g dry white rice, two eggs and 150 g frozen mixed vegetables. October 2026 Canadian averages were $9.54 for 2 kg of rice (v1458869937), $4.78 per dozen eggs (v1353834290) and $4.18 per 750 g of vegetables (v1353834324).
 
-## One-time template setup
+With an empty pantry, $50 covers 24 portions at $49.56 in October 2026 or 26 portions at $45.91 in October 2020. The six-portion checkout total in October 2026 was $22.67 using BC averages and $23.90 using Nova Scotia averages. These are ingredient scenarios. They omit extras such as spices, trim, energy and delivery.
 
-Enable **Settings → General → Template repository** here. This repository does not
-need Pages enabled: its workflow builds/tests but intentionally skips deployment.
-New copies also skip deployment until `scripts/init.py` sets the tool ID to match
-their repository name. This lets you create the repo before configuring Pages.
+## How it works
 
-## Start a new tool
+- Choose an example or start from scratch. Add ingredients by published size or enter a custom name, measurement unit, pack size and price. Changing the meal or resetting clears recipe edits. Each listed ingredient can appear once per recipe to avoid buying separate packs for repeat uses. Combine repeat amounts for custom items yourself.
+- Amounts per portion and total pantry stock use the same unit. Fractional amounts are allowed. For fixed packs, divide the remaining requirement by pack size and round up. For loose products priced per kilogram, buy only the additional weight needed. Leftover equals starting stock plus purchases less food used.
+- Monetary inputs use Canadian dollars. Prices and quantities accept up to two decimals. Quantities are integer hundredths and pack prices are integer cents. Each loose purchase rounds half up to cents. The value of food used includes stock at its replacement price. The calculation sums exact fractions before rounding that value and its per-serving value independently. A budget search finds the largest whole portion count up to the configured limit.
+- Local price overrides in the first receipt persist when switching places or months. The second receipt uses the other area's published prices for these products. Custom products use your price on both sides. Missing averages never become zero. An explicitly entered free price is allowed.
+- Inputs remain in memory. Save receipt downloads a plain-text shopping list with quantities, price basis, source vectors and subtotals. The page sends no recipe data to the server. The optional price links open [Canadian Price Atlas](https://coolcode.ca/priceatlas/) with the public product ID, area code and month. The standard CoolCode visit counter runs separately.
 
-1. Select **Use this template → Create a new repository**, choose owner `jsdyer`,
-   a unique lowercase name such as `my-tool`, and public visibility.
-2. Clone the new repository. Use Python 3.12+ and Node 24+.
-3. Set the identity, using a slug that matches the repository name:
+## Evidence and coverage
+
+Adapted from Statistics Canada, [Monthly average retail prices for selected products, Table 18-10-0245-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501), January 2017 to October 2026. This does not constitute an endorsement by Statistics Canada of this product. [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence).
+
+On load the browser requests [Canadian Price Atlas's snapshot](https://coolcode.ca/priceatlas/snapshot.json). Its collector handles the monthly source, so Meal Receipt needs no API keys, separate collector, guard or watchdog dispatch. After two seconds or a failed check, the browser can use the dated local copy. A later update offers a choice before changing prices. The displayed snapshot date is the Price Atlas build date. Each selection names the observation month. Use the linked price table to match a product, geography, vector and month in the original CSV. Whitehorse and Yellowknife are city series with shorter coverage. Not every product is available in every region and month. These averages can reflect different brands, store mixes and promotions.
+
+The fallback comes from the 2026-12-18 Price Atlas build, independently reconciled against all 144,048 source rows, including 144,008 published prices across 1,308 vectors. It retains the full source history. The ingredient picker omits household goods, infant foods and unsupported package units. The initial release supports 104 grocery choices.
+
+## Expand or customize
+
+1. Edit `web/config.mjs` to add recipes, set the starting budget and comparison year, adjust limits or review excluded products. A recipe needs a unique id, display name, whole portions and a list of national product vectors with per-serving amounts. A new product can enter the picker automatically if its unit is supported. Check new count-based labels in `countSizes`. Keep older observations and their missing entries intact.
+2. For a backup refresh, download the public snapshot and the matching original Statistics Canada table. Run the reconciliation before replacing the saved file. Stop to review changed coverage or a mismatched edition. The backup writer checks counts, vector uniqueness, month order, precision and pack conversions and refuses a history regression. Recheck the examples and update the reference period and licence notice.
+3. Run the offline checks and Chromium smoke test. Inspect phone and desktop output, add regression cases for changed data or controls and review the source diff.
 
 ```sh
-python3 scripts/init.py my-tool --title "My Tool" --description "Describe what this tool does." --theme clay
+mkdir -p browser-checks
+curl -fsSL https://coolcode.ca/priceatlas/snapshot.json -o browser-checks/candidate.json
+curl -fsSL https://www150.statcan.gc.ca/n1/tbl/csv/18100245-eng.zip -o browser-checks/prices.zip
+python3 scripts/check_source.py browser-checks/prices.zip --data browser-checks/candidate.json
+node scripts/backup.mjs browser-checks/candidate.json
+python3 scripts/check_source.py browser-checks/prices.zip
 ```
 
-Choose a starting palette that suits the subject and varies the look of neighbouring tools.
-`clay` uses warm terracotta, `orchid` uses lavender, `cobalt` pairs blue with gold,
-and `lagoon` pairs deep teal with coral. Clay, orchid and the original `forest` adapt to
-dark mode. Cobalt and lagoon stay dark. Omitting `--theme` preserves the current choice.
-You can also edit `data-theme` directly on the HTML element. Replace the example layout
-and customize the palette in `web/style.css`. Check populated results, labels, focus and
-print output. Give each chart a text equivalent and distinguish series beyond colour.
+## Test and publish
 
-Review the category, tags and icon in `tool.json`. `access: "browser"` tells the main
-catalogue that the tool works immediately without installation. `--owner` supports a different
-GitHub owner, but only projects owned by `jsdyer` inherit the CoolCode domain.
-
-4. Replace the example in `web/` and its tests. Open the real tool at a phone width. Can a
-   first-time visitor tell what is shown and try the main action? On a map, put the
-   selected place, meaning of the markers and observation date beside the map. On a
-   calculator, a labelled editable example can show the inputs and their result together.
-   If the tool needs the visitor’s own file or a live lookup, identify the input and what
-   they will get before asking for it. Update the privacy explanation, source attribution
-   and README for the finished tool. Keep the commitments link near the introduction on
-   the main page and each common-use page. Publish source and date details beside
-   data-backed results. Label external lookups and explain which inputs they send.
-5. Test and preview:
+Use Python 3.12 and Node 24. Only the browser checks require an extra package.
 
 ```sh
 node --test tests/*.test.mjs
 python3 -m unittest discover -s tests -v
 python3 scripts/build.py
-python3 -m http.server 8000 --directory dist
-```
-
-Open `http://localhost:8000/`. The example trims lines, skips blanks and removes exact
-duplicates, preserving first-seen order and capitalization. It processes the text in tab memory. Update that explanation if your app behaves differently.
-
-CI also tests the browser flow and mobile layout at a project subpath. Replace the
-sample assertions in `tests/browser_smoke.py` when implementing your own UI. To run
-that check locally (optional for ordinary preview):
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
 python3 -m pip install -r tests/browser-requirements.txt
-python3 -m playwright install --with-deps chromium
+python3 -m playwright install chromium
 python3 tests/browser_smoke.py
-```
-
-Playwright is a test-only dependency; the app and its static build do not use it.
-
-## Expand or customize
-
-Every implemented tool should replace this section with its actual configuration
-path and a working example. A small `config.json` can hold default entities,
-query presets, source choices and request limits. Those defaults should be useful
-starting points, while visitors can enter other valid inputs whenever the source
-supports them. Keep provider limits explicit and separate from the starter list.
-
-Derive counts, filters and item validation from the current data. Do not require
-exactly the initial number of items. Add a test that expands the configuration,
-and keep historical captures readable when their coverage differs from today's
-watchlist. Display the selected capture date accurately.
-
-Document which changes need only a normal code push and which also need a data
-refresh. Include the refresh command or exact GitHub workflow and input, followed
-by the publication step. A successful code build need not mean a new collection
-has been fetched. The starter itself has no external collection or refresh.
-
-## Navigation on public pages
-
-Every public page that can be opened directly should show the current tool
-home link and the CoolCode search box. This includes results, records, maps,
-guides and source notes. Keep ordinary HTML links usable without JavaScript.
-
-Run all page generators before `finish_navigation(stage)`. For initialized
-CoolCode projects this adds the finder alone where neither shared bundle
-already supplies it. It leaves visit counting unchanged. Redirects and HTML
-fragments are skipped. Mark isolated inputs, embed-only documents and
-standalone exports with `data-no-coolcode-layout` on the body and leave out
-shared scripts there. Shared navigation hides in frames and print. Verify
-one nested URL on the published site, including keyboard use and mobile width.
-
-## Publish and register
-
-When the actual tool is ready, in the **new tool repository** set **Settings → Pages → Build and deployment →
-Source → GitHub Actions**. Push to `main`, or manually run **Browser tool · Check and
-publish** after enabling Pages. If the initial deployment ran before Pages was enabled,
-enable it and rerun. PRs only check/build and provide a downloadable preview artifact.
-
-Keep `{{VISIT_COUNTER}}` in the page head and `{{ISSUE_LINK}}` in the footer when replacing the starter UI. The build enables these for initialized CoolCode repositories. The shared counter records aggregate opens on coolcode.ca by public tool ID. Toolbox inputs and URL parameters are excluded. The issue link opens a reporting form with the tool already selected.
-
-Keep app-owned asset paths and module imports relative. Check `https://coolcode.ca/my-tool/`.
-Do not add a CNAME or set `coolcode.ca` as this project's custom domain; the account
-site supplies it. Only successful `main` builds deploy.
-
-After verifying the app, copy the reviewed object from `tool.json` into `data/tools.json`
-in [the main site](https://github.com/jsdyer/jsdyer.github.io). Each tool still builds
-independently. The hub generates the visitor Worker ID list, watchdog targets and sitemap; deploy and verify the affected services before considering the release complete. Update the hub record when listing metadata changes; the hub is the
-authority for discovery. Every change must follow the [mandatory lifecycle](https://github.com/jsdyer/jsdyer.github.io/blob/main/docs/tool-lifecycle.md). App-only changes may leave integrations unchanged, but this must be checked; documentation, source fields, schedules and registration changes also require the hub update.
-
-The main site separates **Use in your browser** from **Install yourself**. An app
-that asks for a file is still a browser tool. Standalone Linux packages should start
-in their own repositories with their own build/release workflow, rather than copying
-this browser-only scaffold. Their hub record uses `access: "install"`, links to an
-installation guide, and includes `requirements`.
-
-## Files
-
-| Path | Purpose |
-| --- | --- |
-| `tool.json` | Page metadata and a ready-to-copy catalogue record |
-| `web/` | HTML, responsive CSS, DOM interactions and separate model logic |
-| `scripts/build.py` | Escape metadata and build `web/` into `dist/` |
-| `scripts/init.py` | Set a new project's identity |
-| `scripts/add_schedule_guard.py` | Add an opt-in guard for explicitly selected scheduled collectors |
-| `tests/` | Application and builder tests |
-| `.github/workflows/pages.yml` | Check PRs and publish successful main builds |
-| `AGENTS.md` | Instructions for future coding work |
-
-Namespace optional storage as `coolcode:<tool-id>:<key>`; CoolCode paths share a
-browser origin. Don't save pasted text/uploads by default. Document external APIs
-and send only the information needed for the selected action. Never embed secrets.
-
-Scheduled refresh is opt-in. Validate source data before deploying, display its date,
-and preserve the last good deployment on failure. Public-repository schedules can
-stop after 60 days without repository activity.
-
-When adding a collector with `on.schedule`, also keep `workflow_dispatch` available
-for the independent Linux server scheduler. Generate a separate schedule guard,
-listing every scheduled collector in the repository:
-
-```sh
-python3 scripts/add_schedule_guard.py --repository jsdyer/my-tool .github/workflows/pages.yml
-```
-
-Replace the repository and workflow paths with the real values. Review the generated
-allowlist, commit `.github/workflows/schedule-guard.yml`, and verify its first push
-run. Re-run the command with the complete list when adding, renaming or removing a
-collector. The guard runs weekly, independently of collector failures, and calls
-GitHub's enable-workflow API for those paths and itself. It restores workflows
-disabled for inactivity and preserves manually disabled workflows. It does not
-fetch data, create dummy commits or change source/check timestamps.
-
-This is an interim mitigation: GitHub does not document active-workflow renewal as
-a permanent exemption, and scheduled runs can be delayed or dropped. Register the
-collector and its freshness expectations in the independent server scheduler too.
-Document its real data check, collection and publication steps in the tool README.
-The starter has no scheduled collector and therefore ships no recurring guard job.
-
-Templates don't propagate future edits automatically. Adopt fixes explicitly and
-consider a versioned reusable workflow once several tools confirm the shared process.
-Choose and add the intended software license before distributing a new project.
-
-## Search metadata
-
-Initialize the page title with a concise task phrase, while keeping the creative
-app name in `--title`:
-
-```sh
-python3 scripts/init.py line-cleaner --title "Line Cleaner" --description "Trim lines and remove exact duplicates in your browser." --search-title "Trim Lines & Remove Duplicates"
-```
-
-The build adds static `WebApplication` JSON-LD, a free CAD offer and social metadata.
-For initialized jsdyer tools it also adds the canonical CoolCode URL. Forks and the
-uninitialized template do not claim a CoolCode canonical. Review the application
-category in `scripts/build.py` when adapting the tool; the starter is a utility.
-Do not invent ratings or reviews. Search markup does not guarantee a rich result.
-
-For a saved public dataset, pass Dataset objects to `add_search_metadata` from the
-app builder, with actual source attribution, licence, coverage and download URLs.
-Derive counts and dates from the same snapshot used by the app and show those details
-on the page. Keep source edition, retrieval and page-build time distinct. Omit an
-unknown source modification date instead of setting it to the current build time.
-Read the hub's `docs/search-discovery.md` for the release checklist.
-
-## Publish a preconfigured common-use page
-
-Choose a task that works on arrival. Give it its own HTML title, heading, short description, and a starting result a visitor can change. The starter can build reviewed pages from a repository-level `common-pages/` directory. The optional example under `examples/` cleans a duplicate city list and shows the original and cleaned values in its first HTML response.
-
-To preview the example with the starter application:
-
-```sh
-cp -r examples/common-pages common-pages
-python3 scripts/build.py
 python3 -m http.server 8000 --directory dist
 ```
 
-Open `http://localhost:8000/remove-duplicate-cities/` and edit the list. New tools can use their own calculator, filters and source data in place of this example. For each published page:
-
-1. Add its directory slug, task title and description to `common-pages/manifest.json` and its HTML to `common-pages/<slug>.html`. The builder accepts one lowercase slug per page.
-2. Reference shared assets through `{{ASSET_PREFIX}}` in that HTML, retain the root tool ID and reporting placeholders, and use relative links within the tool. The builder generates that page's canonical and social metadata. The primary landing page keeps its existing search title. The root page's `<!-- common-use-links -->` marker renders links to the configured pages.
-3. Test the working preset from its actual directory. Check its static result, editable inputs, canonical, assets and stats ID. A tool that generates its own pages can perform these same checks in its custom builder.
-4. Add a matching entry to the existing tool's hub record in `data/tools.json`, for example `"use_cases": [{"title": "Remove duplicate cities from a list", "path": "remove-duplicate-cities/"}]`. Push the working app, verify the public URL, then publish its catalogue and sitemap entry.
-
-The default build publishes only the main tool. Publishing an example requires explicitly copying or authoring its definitions. Keep personal inputs and transient combinations out of common-use URLs.
+The local preview at http://localhost:8000/ uses the dated copy when the adjacent Price Atlas site is absent. The build injects SEO, navigation and shared visit controls. Publish only the generated `dist/` artifact. Choose GitHub Actions as the Pages source. Pull requests run checks. Push tested changes to `main` to build and deploy, or rerun the Pages workflow manually. Verify both the live example and source links after publication. Follow the [CoolCode tool lifecycle](https://github.com/jsdyer/jsdyer.github.io/blob/main/docs/tool-lifecycle.md) for catalogue, guide, release monitoring, visitor registry and sitemap updates.
